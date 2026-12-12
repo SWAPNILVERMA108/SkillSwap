@@ -1,0 +1,165 @@
+services:
+  - type: web
+    name: skillswap-web
+    runtime: python
+    region: singapore
+    plan: 0.5c-512mb
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --no-input
+    preDeployCommand: python manage.py migrate --no-input
+    startCommand: daphne -b 0.0.0.0 -p $PORT skillswap.asgi:application
+    healthCheckPath: /health/
+    envVars:
+      - fromGroup: skillswap-common
+      - key: DB_HOST
+        fromDatabase:
+          name: skillswap-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: skillswap-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: skillswap-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: skillswap-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: skillswap-db
+          property: password
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: skillswap-redis
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: keyvalue
+          name: skillswap-redis
+          property: connectionString
+      - key: CELERY_RESULT_BACKEND
+        fromService:
+          type: keyvalue
+          name: skillswap-redis
+          property: connectionString
+
+  - type: worker
+    name: skillswap-worker
+    runtime: python
+    region: singapore
+    plan: 0.5c-512mb
+    buildCommand: pip install -r requirements.txt
+    startCommand: celery -A skillswap worker -l info
+    envVars:
+      - fromGroup: skillswap-common
+      - key: DB_HOST
+        fromDatabase:
+          name: skillswap-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: skillswap-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: skillswap-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: skillswap-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: skillswap-db
+          property: password
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: skillswap-redis
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: keyvalue
+          name: skillswap-redis
+          property: connectionString
+      - key: CELERY_RESULT_BACKEND
+        fromService:
+          type: keyvalue
+          name: skillswap-redis
+          property: connectionString
+
+  - type: worker
+    name: skillswap-beat
+    runtime: python
+    region: singapore
+    plan: 0.5c-512mb
+    buildCommand: pip install -r requirements.txt
+    startCommand: celery -A skillswap beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    envVars:
+      - fromGroup: skillswap-common
+      - key: DB_HOST
+        fromDatabase:
+          name: skillswap-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: skillswap-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: skillswap-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: skillswap-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: skillswap-db
+          property: password
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: skillswap-redis
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: keyvalue
+          name: skillswap-redis
+          property: connectionString
+      - key: CELERY_RESULT_BACKEND
+        fromService:
+          type: keyvalue
+          name: skillswap-redis
+          property: connectionString
+
+  - type: keyvalue
+    name: skillswap-redis
+    region: singapore
+    plan: 256mb
+    ipAllowList: []
+
+databases:
+  - name: skillswap-db
+    region: singapore
+    plan: 0.1c-256mb
+    databaseName: skillswap
+    user: skillswap
+    ipAllowList: []
+
+envVarGroups:
+  - name: skillswap-common
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com,localhost,127.0.0.1"
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.console.EmailBackend

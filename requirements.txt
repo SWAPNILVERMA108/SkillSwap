@@ -1,0 +1,42 @@
+# Core
+Django==5.0.7
+djangorestframework==3.15.2
+djangorestframework-simplejwt==5.3.1
+django-cors-headers==4.5.0
+django-filter==24.3
+
+# Database
+psycopg[binary]>=3.1.8,<4
+
+# Auth & Security
+python-decouple==3.8
+django-ratelimit==4.1.0
+
+# Async & Real-time
+channels==4.1.0
+channels-redis==4.1.0
+daphne==4.1.0
+
+# Background Tasks
+celery==5.4.0
+redis==5.0.8
+django-celery-beat==2.7.0
+
+# Frontend & Templates
+django-bootstrap5==24.2
+django-crispy-forms>=2.3
+crispy-bootstrap5==2024.10
+
+# Media & Static
+Pillow==10.4.0
+whitenoise>=6.0
+
+# Testing
+pytest==8.3.2
+pytest-django==4.8.0
+pytest-cov==5.0.0
+factory-boy==3.3.1
+faker==31.0.0
+
+# Utilities
+gunicorn==22.0.0

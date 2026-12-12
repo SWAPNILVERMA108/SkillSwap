@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+{% load matching_tags %}
+
+{% block title %}Match Suggestions - SkillSwap{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3>Match Suggestions</h3>
+    <a href="{% url 'accounts:search_users' %}" class="btn btn-outline-primary">Find More People</a>
+</div>
+
+<div class="row">
+    <!-- Suggestions -->
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-lightning-charge me-2"></i>Suggested Matches</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if suggestions %}
+                    <div class="list-group list-group-flush">
+                        {% for match in suggestions %}
+                        <div class="list-group-item">
+                            <div class="d-flex align-items-center">
+                                {% with other_user=match.other_user %}
+                                {% if other_user.profile_photo %}
+                                    <img src="{{ other_user.profile_photo.url }}" alt="" class="rounded-circle me-3" width="50" height="50" style="object-fit: cover;">
+                                {% else %}
+                                    <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                                        <i class="bi bi-person text-white"></i>
+                                    </div>
+                                {% endif %}
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">
+                                        <a href="{% url 'accounts:public_profile' other_user.id %}" class="text-decoration-none text-dark">
+                                            {{ other_user.get_full_name }}
+                                        </a>
+                                    </h6>
+                                    <small class="text-muted">
+                                        {% if other_user.college %}{{ other_user.college }}{% endif %}
+                                        {% if other_user.year_of_study %} • Year {{ other_user.year_of_study }}{% endif %}
+                                    </small>
+                                </div>
+                                <div class="text-end me-3">
+                                    <span class="badge bg-primary fs-6 p-2">Match: {{ match.score }}%</span>
+                                    {% if match.is_mutual %}
+                                        <span class="badge bg-success ms-1">Mutual</span>
+                                    {% endif %}
+                                </div>
+                                {% if match.initiated_by == user %}
+                                    <span class="badge bg-secondary me-3">Requested</span>
+                                {% else %}
+                                    <form method="post" action="{% url 'matching:accept_match' match.id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-success">Accept</button>
+                                    </form>
+                                    <form method="post" action="{% url 'matching:decline_match' match.id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Decline</button>
+                                    </form>
+                                {% endif %}
+                                {% endwith %}
+                            </div>
+                            
+                            <!-- Overlapping Skills -->
+                            <div class="mt-3 pt-3 border-top">
+                                <small class="text-muted d-block mb-1">Overlapping Skills:</small>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% with overlaps=match.get_overlapping_skills %}
+                                    {% for skill_id in overlaps.mutual %}
+                                    <span class="badge bg-success">
+                                        {{ skill_id|get_skill_name }}
+                                    </span>
+                                    {% endfor %}
+                                    {% endwith %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-search display-1 text-muted"></i>
+                        <h5 class="mt-3 text-muted">No suggestions yet</h5>
+                        <p class="text-muted">Add skills to your profile to get matched with others!</p>
+                        <a href="{% url 'skills:my_skills' %}" class="btn btn-primary">Add Skills</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pending & Accepted Matches -->
+    <div class="col-lg-4">
+        <!-- Pending Sent Requests -->
+        {% if sent_requests %}
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-clock me-2"></i>Pending Requests</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for match in sent_requests %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ match.other_user.get_full_name }}</strong>
+                                <br>
+                                <small class="text-muted">Sent {{ match.created_at|timesince }} ago</small>
+                            </div>
+                            <span class="badge bg-warning">Pending</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Accepted Matches -->
+        {% if accepted_matches %}
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-check-circle me-2"></i>Active Matches</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for match in accepted_matches %}
+                    <a href="{% url 'matching:match_detail' match.id %}" class="list-group-item list-group-item-action">
+                        <div class="d-flex align-items-center">
+                            {% with other_user=match.other_user %}
+                            {% if other_user.profile_photo %}
+                                <img src="{{ other_user.profile_photo.url }}" alt="" class="rounded-circle me-3" width="40" height="40" style="object-fit: cover;">
+                            {% else %}
+                                <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
+                                    <i class="bi bi-person text-white"></i>
+                                </div>
+                            {% endif %}
+                            <div>
+                                <div class="fw-medium">{{ other_user.get_full_name }}</div>
+                                <small class="text-muted">
+                                    {% if match.is_mutual %}<span class="badge bg-success">Mutual</span>{% endif %}
+                                </small>
+                            </div>
+                            {% endwith %}
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

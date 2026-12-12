@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}Sign Up - SkillSwap{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-5">
+                <h2 class="text-center mb-4">Create Your Account</h2>
+                
+                <form method="post" enctype="multipart/form-data" novalidate>
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {% bootstrap_field form.first_name %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {% bootstrap_field form.last_name %}
+                        </div>
+                    </div>
+                    
+                    {% bootstrap_field form.email %}
+                    {% bootstrap_field form.username %}
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {% bootstrap_field form.password1 %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {% bootstrap_field form.password2 %}
+                        </div>
+                    </div>
+                    
+                    {% bootstrap_field form.college %}
+                    {% bootstrap_field form.year_of_study %}
+                    
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg">Sign Up</button>
+                    </div>
+                </form>
+                
+                <div class="text-center mt-3">
+                    <p class="mb-0">Already have an account? <a href="{% url 'accounts:login' %}">Login</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

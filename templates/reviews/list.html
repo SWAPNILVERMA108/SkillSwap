@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}My Reviews - SkillSwap{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <!-- Reviews Given -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-star me-2"></i>Reviews You've Given ({{ given_reviews.count }})</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if given_reviews %}
+                    <div class="list-group list-group-flush">
+                        {% for review in given_reviews %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="mb-1">{{ review.reviewee.get_full_name }}</h6>
+                                    <small class="text-muted">{{ review.session.skill.name }} • {{ review.created_at|date:"M d, Y" }}</small>
+                                </div>
+                                <div class="text-end">
+                                    <div class="text-warning mb-1">
+                                        {% for i in "12345"|make_list %}
+                                            {% if forloop.counter <= review.rating %}<i class="bi bi-star-fill"></i>{% else %}<i class="bi bi-star"></i>{% endif %}
+                                        {% endfor %}
+                                    </div>
+                                    <a href="{% url 'reviews:edit_review' review.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                </div>
+                            </div>
+                            {% if review.comment %}
+                            <p class="mb-0 mt-2">{{ review.comment }}</p>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-star display-4 text-muted"></i>
+                        <p class="text-muted mt-2 mb-0">You haven't given any reviews yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Reviews Received -->
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-star-fill me-2"></i>Reviews You've Received ({{ received_reviews.count }})</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if received_reviews %}
+                    <div class="list-group list-group-flush">
+                        {% for review in received_reviews %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="mb-1">{{ review.reviewer.get_full_name }}</h6>
+                                    <small class="text-muted">{{ review.session.skill.name }} • {{ review.created_at|date:"M d, Y" }}</small>
+                                </div>
+                                <div class="text-warning">
+                                    {% for i in "12345"|make_list %}
+                                        {% if forloop.counter <= review.rating %}<i class="bi bi-star-fill"></i>{% else %}<i class="bi bi-star"></i>{% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% if review.comment %}
+                            <p class="mb-0 mt-2">{{ review.comment }}</p>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-star display-4 text-muted"></i>
+                        <p class="text-muted mt-2 mb-0">No reviews received yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

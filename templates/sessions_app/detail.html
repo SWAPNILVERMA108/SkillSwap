@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}Session: {{ session.skill.name }} - SkillSwap{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">{{ session.skill.name }}</h5>
+                <span class="badge bg-{% if session.status == 'COMPLETED' %}success{% elif session.status == 'CONFIRMED' %}primary{% elif session.status == 'PENDING' %}warning{% else %}danger{% endif %}">{{ session.get_status_display }}</span>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6 class="text-muted mb-2">Schedule</h6>
+                        <p class="mb-1"><i class="bi bi-calendar me-2"></i>{{ session.scheduled_at|date:"l, F d, Y" }}</p>
+                        <p class="mb-1"><i class="bi bi-clock me-2"></i>{{ session.scheduled_at|time:"H:i" }} ({{ session.duration }} minutes)</p>
+                        <p class="mb-1"><i class="bi bi-{% if session.mode == 'ONLINE' %}camera-video{% else %}geo-alt{% endif %} me-2"></i>{{ session.get_mode_display }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted mb-2">Participants</h6>
+                        <p class="mb-1">
+                            <strong>Teacher:</strong> {% if session.teacher == user %}You{% else %}<a href="{% url 'accounts:public_profile' session.teacher.id %}">{{ session.teacher.get_full_name }}</a>{% endif %}
+                        </p>
+                        <p class="mb-1">
+                            <strong>Learner:</strong> {% if session.learner == user %}You{% else %}<a href="{% url 'accounts:public_profile' session.learner.id %}">{{ session.learner.get_full_name }}</a>{% endif %}
+                        </p>
+                    </div>
+                </div>
+                
+                {% if session.mode == 'ONLINE' and session.meeting_link %}
+                <div class="mb-3 p-3 bg-light rounded">
+                    <h6 class="text-muted mb-2">Meeting Link</h6>
+                    <a href="{{ session.meeting_link }}" target="_blank" class="btn btn-primary">
+                        <i class="bi bi-camera-video me-1"></i>Join Session
+                    </a>
+                    <p class="mb-0 mt-2 small text-muted">{{ session.meeting_link }}</p>
+                </div>
+                {% endif %}
+                
+                {% if session.mode == 'OFFLINE' and session.location %}
+                <div class="mb-3 p-3 bg-light rounded">
+                    <h6 class="text-muted mb-2">Location</h6>
+                    <p class="mb-0"><i class="bi bi-geo-alt me-1"></i>{{ session.location }}</p>
+                </div>
+                {% endif %}
+                
+                {% if session.teacher_notes and is_teacher %}
+                <div class="mb-3 p-3 bg-light rounded">
+                    <h6 class="text-muted mb-2">Your Notes</h6>
+                    <p class="mb-0">{{ session.teacher_notes|linebreaks }}</p>
+                </div>
+                {% endif %}
+                
+                {% if session.learner_notes and not is_teacher %}
+                <div class="mb-3 p-3 bg-light rounded">
+                    <h6 class="text-muted mb-2">Your Notes</h6>
+                    <p class="mb-0">{{ session.learner_notes|linebreaks }}</p>
+                </div>
+                {% endif %}
+                
+                <!-- Actions -->
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    {% if session.status == 'PENDING' %}
+                        <form method="post" action="{% url 'sessions_app:confirm_session' session.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success">Confirm</button>
+                        </form>
+                        <a href="{% url 'sessions_app:reschedule_session' session.id %}" class="btn btn-outline-secondary">Reschedule</a>
+                        <form method="post" action="{% url 'sessions_app:cancel_session' session.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Cancel this session?');">Cancel</button>
+                        </form>
+                    {% elif session.status == 'CONFIRMED' %}
+                        <a href="{% url 'sessions_app:reschedule_session' session.id %}" class="btn btn-outline-secondary">Reschedule</a>
+                        <form method="post" action="{% url 'sessions_app:complete_session' session.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-primary">Mark Complete</button>
+                        </form>
+                        <form method="post" action="{% url 'sessions_app:cancel_session' session.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Cancel this session?');">Cancel</button>
+                        </form>
+                    {% elif session.status == 'COMPLETED' %}
+                        {% if can_review %}
+                            <a href="{% url 'reviews:create_review' session.id %}" class="btn btn-warning">
+                                <i class="bi bi-star me-1"></i>Leave Review
+                            </a>
+                        {% elif existing_review %}
+                            <a href="{% url 'reviews:edit_review' existing_review.id %}" class="btn btn-outline-warning">
+                                <i class="bi bi-pencil me-1"></i>Edit Your Review
+                            </a>
+                        {% endif %}
+                        <a href="{% url 'chat:chat_room' match.id %}" class="btn btn-outline-primary">Chat</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <!-- Match Info -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-people me-2"></i>Match</h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>Match Score:</strong> {{ session.match.score }}%</p>
+                <a href="{% url 'matching:match_detail' session.match.id %}" class="btn btn-sm btn-outline-primary">View Match Details</a>
+            </div>
+        </div>
+        
+        <!-- Chat -->
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-chat me-2"></i>Chat</h5>
+            </div>
+            <div class="card-body">
+                <a href="{% url 'chat:chat_room' session.match.id %}" class="btn btn-primary w-100">
+                    <i class="bi bi-chat-dots me-1"></i>Open Chat
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

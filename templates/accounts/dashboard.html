@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}Dashboard - SkillSwap{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Match Suggestions -->
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-lightning-charge me-2"></i>Match Suggestions</h5>
+                <a href="{% url 'matching:match_suggestions' %}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                {% if suggestions %}
+                    <div class="list-group list-group-flush">
+                        {% for other_user, score in suggestions %}
+                        <div class="list-group-item">
+                            <div class="d-flex align-items-center">
+                                {% if other_user.profile_photo %}
+                                    <img src="{{ other_user.profile_photo.url }}" alt="" class="rounded-circle me-3" width="50" height="50" style="object-fit: cover;">
+                                {% else %}
+                                    <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                                        <i class="bi bi-person text-white"></i>
+                                    </div>
+                                {% endif %}
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">{{ other_user.get_full_name }}</h6>
+                                    <small class="text-muted">
+                                        {% if other_user.college %}{{ other_user.college }}{% endif %}
+                                        {% if other_user.year_of_study %} • Year {{ other_user.year_of_study }}{% endif %}
+                                    </small>
+                                </div>
+                                <div class="text-end me-3">
+                                    <span class="badge bg-primary fs-6 p-2">Match: {{ score }}%</span>
+                                </div>
+                                <a href="{% url 'matching:request_match' other_user.id %}" class="btn btn-sm btn-primary">Request Match</a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-search display-1 text-muted"></i>
+                        <h5 class="mt-3 text-muted">No suggestions yet</h5>
+                        <p class="text-muted">Add skills to your profile to get matched!</p>
+                        <a href="{% url 'skills:my_skills' %}" class="btn btn-primary">Add Skills</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Sidebar: Upcoming Sessions & Quick Actions -->
+    <div class="col-lg-4 mb-4">
+        <!-- Upcoming Sessions -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-calendar-event me-2"></i>Upcoming Sessions</h5>
+                <a href="{% url 'sessions_app:session_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                {% if upcoming_sessions %}
+                    <div class="list-group list-group-flush">
+                        {% for session in upcoming_sessions %}
+                        <a href="{% url 'sessions_app:session_detail' session.id %}" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ session.skill.name }}</h6>
+                                <small>{{ session.scheduled_at|date:"M d, H:i" }}</small>
+                            </div>
+                            <p class="mb-1">
+                                {% if session.teacher == user %}
+                                    Teaching {{ session.learner.get_short_name }}
+                                {% else %}
+                                    Learning from {{ session.teacher.get_short_name }}
+                                {% endif %}
+                            </p>
+                            <small class="text-muted">
+                                <span class="badge bg-{% if session.mode == 'ONLINE' %}info{% else %}success{% endif %}">{{ session.get_mode_display }}</span>
+                                {{ session.get_status_display }}
+                            </small>
+                        </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-calendar-x display-4 text-muted"></i>
+                        <p class="text-muted mt-2 mb-0">No upcoming sessions</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-bolt me-2"></i>Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'skills:add_skill' 'OFFER' %}" class="btn btn-outline-success">
+                        <i class="bi bi-plus-circle me-2"></i>Add Skill I Teach
+                    </a>
+                    <a href="{% url 'skills:add_skill' 'WANT' %}" class="btn btn-outline-info">
+                        <i class="bi bi-plus-circle me-2"></i>Add Skill I Want
+                    </a>
+                    <a href="{% url 'accounts:search_users' %}" class="btn btn-outline-primary">
+                        <i class="bi bi-search me-2"></i>Find People
+                    </a>
+                    <a href="{% url 'chat:chat_list' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-chat me-2"></i>Messages
+                        {% if unread_count %}<span class="badge bg-danger ms-2">{{ unread_count }}</span>{% endif %}
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Stats -->
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i>Your Stats</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="h3 text-primary">{{ user.offered_skills.count }}</div>
+                        <small class="text-muted">Skills Offered</small>
+                    </div>
+                    <div class="col-6">
+                        <div class="h3 text-info">{{ user.wanted_skills.count }}</div>
+                        <small class="text-muted">Skills Wanted</small>
+                    </div>
+                </div>
+                <hr>
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="h3 text-success">{{ sessions_taught_count }}</div>
+                        <small class="text-muted">Sessions Taught</small>
+                    </div>
+                    <div class="col-6">
+                        <div class="h3 text-warning">{{ sessions_learned_count }}</div>
+                        <small class="text-muted">Sessions Learned</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

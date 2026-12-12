@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}Edit Review - SkillSwap{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="bi bi-pencil me-2"></i>Edit Review</h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <strong>Session:</strong> {{ review.session.skill.name }}<br>
+                    <strong>Date:</strong> {{ review.session.scheduled_at|date:"M d, Y" }}
+                </div>
+                
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    
+                    {% bootstrap_field form.rating %}
+                    {% bootstrap_field form.comment %}
+                    
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-warning flex-grow-1">
+                            <i class="bi bi-save me-1"></i>Save Changes
+                        </button>
+                        <a href="{% url 'sessions_app:session_detail' review.session.id %}" class="btn btn-outline-secondary flex-grow-1">
+                            <i class="bi bi-x me-1"></i>Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}My Sessions - SkillSwap{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3>My Sessions</h3>
+    {% if pending_sessions %}
+    <span class="badge bg-warning text-dark fs-6">{{ pending_sessions.count }} pending</span>
+    {% endif %}
+</div>
+
+<div class="row">
+    <!-- Upcoming Sessions -->
+    <div class="col-12 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-calendar-event me-2"></i>Upcoming Sessions</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if upcoming_sessions %}
+                    <div class="list-group list-group-flush">
+                        {% for session in upcoming_sessions %}
+                        <a href="{% url 'sessions_app:session_detail' session.id %}" class="list-group-item list-group-item-action">
+                            <div class="row align-items-center">
+                                <div class="col-md-3">
+                                    <strong>{{ session.skill.name }}</strong>
+                                </div>
+                                <div class="col-md-3">
+                                    <small class="text-muted">{{ session.scheduled_at|date:"M d, Y H:i" }}</small>
+                                    <br>
+                                    <span class="badge bg-{% if session.mode == 'ONLINE' %}info{% else %}success{% endif %}">{{ session.get_mode_display }}</span>
+                                </div>
+                                <div class="col-md-3">
+                                    {% if session.teacher == user %}
+                                        <span class="badge bg-success">You teach</span>
+                                        {{ session.learner.get_short_name }}
+                                    {% else %}
+                                        <span class="badge bg-info">You learn</span>
+                                        from {{ session.teacher.get_short_name }}
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-3 text-end">
+                                    <span class="badge bg-{% if session.status == 'CONFIRMED' %}primary{% else %}warning{% endif %}">{{ session.get_status_display }}</span>
+                                </div>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-calendar-x display-4 text-muted"></i>
+                        <p class="text-muted mt-2 mb-0">No upcoming sessions</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pending Confirmation -->
+    {% if pending_sessions %}
+    <div class="col-12 mb-4">
+        <div class="card shadow-sm border-warning">
+            <div class="card-header bg-warning">
+                <h5 class="mb-0"><i class="bi bi-clock me-2"></i>Awaiting Confirmation</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for session in pending_sessions %}
+                    <a href="{% url 'sessions_app:session_detail' session.id %}" class="list-group-item list-group-item-action">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <strong>{{ session.skill.name }}</strong>
+                                <br>
+                                <small class="text-muted">{{ session.scheduled_at|date:"M d, Y H:i" }}</small>
+                                <br>
+                                {% if session.teacher == user %}
+                                    You're teaching {{ session.learner.get_short_name }}
+                                {% else %}
+                                    You're learning from {{ session.teacher.get_short_name }}
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <span class="badge bg-warning text-dark">Pending</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Past Sessions -->
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Past Sessions</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if past_sessions %}
+                    <div class="list-group list-group-flush">
+                        {% for session in past_sessions %}
+                        <a href="{% url 'sessions_app:session_detail' session.id %}" class="list-group-item list-group-item-action">
+                            <div class="row align-items-center">
+                                <div class="col-md-3">
+                                    <strong>{{ session.skill.name }}</strong>
+                                </div>
+                                <div class="col-md-3">
+                                    <small class="text-muted">{{ session.scheduled_at|date:"M d, Y" }}</small>
+                                </div>
+                                <div class="col-md-3">
+                                    {% if session.teacher == user %}
+                                        You taught {{ session.learner.get_short_name }}
+                                    {% else %}
+                                        You learned from {{ session.teacher.get_short_name }}
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-3 text-end">
+                                    <span class="badge bg-{% if session.status == 'COMPLETED' %}success{% else %}danger{% endif %}">{{ session.get_status_display }}</span>
+                                </div>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-clock-history display-4 text-muted"></i>
+                        <p class="text-muted mt-2 mb-0">No past sessions yet</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

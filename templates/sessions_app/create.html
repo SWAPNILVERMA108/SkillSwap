@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}Propose Session - SkillSwap{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="bi bi-calendar-plus me-2"></i>Propose New Session</h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <strong>Match:</strong> {{ match.user_a.get_full_name }} ↔ {{ match.user_b.get_full_name }}
+                    {% if is_mutual %}
+                        <span class="badge bg-success ms-2">Mutual Match</span>
+                    {% endif %}
+                </div>
+                
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    
+                    {% bootstrap_field form.skill %}
+                    {% bootstrap_field form.scheduled_at %}
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            {% bootstrap_field form.duration %}
+                        </div>
+                        <div class="col-md-6">
+                            {% bootstrap_field form.mode %}
+                        </div>
+                    </div>
+                    
+                    <div id="online-fields" class="mb-3">
+                        {% bootstrap_field form.meeting_link %}
+                    </div>
+                    <div id="offline-fields" class="mb-3 d-none">
+                        {% bootstrap_field form.location %}
+                    </div>
+                    
+                    {% bootstrap_field form.teacher_notes %}
+                    
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary flex-grow-1">
+                            <i class="bi bi-send me-1"></i>Propose Session
+                        </button>
+                        <a href="{% url 'matching:match_detail' match.id %}" class="btn btn-outline-secondary flex-grow-1">
+                            <i class="bi bi-x me-1"></i>Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Overlapping Skills Reference -->
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-tags me-2"></i>Available Skills for This Match</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <h6 class="text-success">You Can Teach</h6>
+                        {% if my_offers %}
+                            {% for us in my_offers %}
+                            <span class="badge bg-success me-1 mb-1">{{ us.skill.name }} ({{ us.get_proficiency_display }})</span>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-muted small">No matching skills to teach</p>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-info">They Can Teach</h6>
+                        {% if their_offers %}
+                            {% for us in their_offers %}
+                            <span class="badge bg-info me-1 mb-1">{{ us.skill.name }} ({{ us.get_proficiency_display }})</span>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-muted small">No matching skills they can teach</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    // Toggle online/offline fields
+    const modeSelect = document.getElementById('id_mode');
+    const onlineFields = document.getElementById('online-fields');
+    const offlineFields = document.getElementById('offline-fields');
+    
+    function toggleFields() {
+        if (modeSelect.value === 'ONLINE') {
+            onlineFields.classList.remove('d-none');
+            offlineFields.classList.add('d-none');
+            document.getElementById('id_meeting_link').required = true;
+            document.getElementById('id_location').required = false;
+        } else {
+            onlineFields.classList.add('d-none');
+            offlineFields.classList.remove('d-none');
+            document.getElementById('id_meeting_link').required = false;
+            document.getElementById('id_location').required = true;
+        }
+    }
+    
+    modeSelect.addEventListener('change', toggleFields);
+    toggleFields(); // Initial call
+</script>
+{% endblock %}

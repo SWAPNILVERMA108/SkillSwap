@@ -1,0 +1,24 @@
+Hi {{ user.get_short_name }},
+
+This is a reminder that your SkillSwap session is starting in 1 hour.
+
+Session: {{ session.skill.name }}
+Date & Time: {{ session.scheduled_at|date:"l, F d, Y" }} at {{ session.scheduled_at|time:"H:i" }}
+Duration: {{ session.duration }} minutes
+Mode: {{ session.get_mode_display }}
+Your Role: {% if role == 'teacher' %}Teacher{% else %}Learner{% endif %}
+Partner: {{ other_user.get_full_name }}
+
+{% if session.mode == 'ONLINE' and session.meeting_link %}
+Meeting Link: {{ session.meeting_link }}
+{% endif %}
+
+{% if session.mode == 'OFFLINE' and session.location %}
+Location: {{ session.location }}
+{% endif %}
+
+If you need to reschedule or cancel, please do so in the SkillSwap app.
+
+--
+SkillSwap
+Teach what you know. Learn what you don't.

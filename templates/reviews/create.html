@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}Leave Review - SkillSwap{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="bi bi-star me-2"></i>Review {{ reviewee.get_full_name }}</h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <strong>Session:</strong> {{ session.skill.name }}<br>
+                    <strong>Date:</strong> {{ session.scheduled_at|date:"M d, Y" }}<br>
+                    <strong>Role:</strong> {% if session.teacher == user %}Teacher{% else %}Learner{% endif %}
+                </div>
+                
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    
+                    {% bootstrap_field form.rating %}
+                    {% bootstrap_field form.comment %}
+                    
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-warning flex-grow-1">
+                            <i class="bi bi-send me-1"></i>Submit Review
+                        </button>
+                        <a href="{% url 'sessions_app:session_detail' session.id %}" class="btn btn-outline-secondary flex-grow-1">
+                            <i class="bi bi-x me-1"></i>Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

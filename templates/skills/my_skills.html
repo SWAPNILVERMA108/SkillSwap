@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}My Skills - SkillSwap{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3>My Skills</h3>
+    <div class="btn-group" role="group">
+        <a href="{% url 'skills:add_skill' 'OFFER' %}" class="btn btn-success">
+            <i class="bi bi-plus me-1"></i>Add Skill I Teach
+        </a>
+        <a href="{% url 'skills:add_skill' 'WANT' %}" class="btn btn-info">
+            <i class="bi bi-plus me-1"></i>Add Skill I Want
+        </a>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <!-- Offered Skills -->
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-arrow-up-circle me-2"></i>Skills I Teach ({{ offered_skills.count }})</h5>
+            </div>
+            <div class="card-body">
+                {% if offered_skills %}
+                    <div class="list-group list-group-flush">
+                        {% for us in offered_skills %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ us.skill.name }}</h6>
+                                <small class="text-muted">
+                                    <span class="badge bg-secondary">{{ us.get_proficiency_display }}</span>
+                                    {% if us.notes %} • {{ us.notes|truncatewords:10 }}{% endif %}
+                                </small>
+                            </div>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'skills:edit_skill' us.id %}" class="btn btn-outline-secondary">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="{% url 'skills:remove_skill' us.id %}" class="btn btn-outline-danger">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-center text-muted py-4 mb-0">No skills offered yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Wanted Skills -->
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-arrow-down-circle me-2"></i>Skills I Want ({{ wanted_skills.count }})</h5>
+            </div>
+            <div class="card-body">
+                {% if wanted_skills %}
+                    <div class="list-group list-group-flush">
+                        {% for us in wanted_skills %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ us.skill.name }}</h6>
+                                <small class="text-muted">
+                                    {% if us.notes %}{{ us.notes|truncatewords:10 }}{% endif %}
+                                </small>
+                            </div>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'skills:edit_skill' us.id %}" class="btn btn-outline-secondary">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="{% url 'skills:remove_skill' us.id %}" class="btn btn-outline-danger">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-center text-muted py-4 mb-0">No skills wanted yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Skill Discovery -->
+<div class="card shadow-sm">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-search me-2"></i>Discover More Skills</h5>
+    </div>
+    <div class="card-body">
+        <p class="text-muted">Browse all available skills to add to your profile.</p>
+        <a href="{% url 'skills:skill_list' %}" class="btn btn-outline-primary">Browse All Skills</a>
+    </div>
+</div>
+{% endblock %}

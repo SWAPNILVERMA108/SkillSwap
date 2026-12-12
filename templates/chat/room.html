@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}Chat with {{ other_user.get_full_name }} - SkillSwap{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center">
+                    {% if other_user.profile_photo %}
+                        <img src="{{ other_user.profile_photo.url }}" alt="" class="rounded-circle me-3" width="40" height="40" style="object-fit: cover;">
+                    {% else %}
+                        <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
+                            <i class="bi bi-person text-white"></i>
+                        </div>
+                    {% endif %}
+                    <div>
+                        <h5 class="mb-0">{{ other_user.get_full_name }}</h5>
+                        <small class="text-muted">Match score: {{ match.score }}%</small>
+                    </div>
+                </div>
+                <a href="{% url 'matching:match_detail' match.id %}" class="btn btn-sm btn-outline-secondary">Match Details</a>
+            </div>
+            
+            <div class="card-body p-0" style="height: 500px; overflow-y: auto;" id="chat-messages">
+                <div class="p-3">
+                    {% for message in messages %}
+                    <div class="mb-3 {% if message.sender == user %}text-end{% endif %}">
+                        <div class="d-inline-block max-width-75 {% if message.sender == user %}bg-primary text-white{% else %}bg-light{% endif %} rounded-3 p-2">
+                            <div class="small text-muted mb-1">
+                                {% if message.sender == user %}You{% else %}{{ message.sender.get_short_name }}{% endif %}
+                                <span class="ms-2">{{ message.timestamp|date:"M d, H:i" }}</span>
+                            </div>
+                            <div>{{ message.text|linebreaksbr }}</div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-chat display-4"></i>
+                        <p class="mt-2">No messages yet. Start the conversation!</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="card-footer">
+                <form id="chat-form" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <input type="text" id="id_text" class="form-control flex-grow-1" placeholder="Type a message..." autocomplete="off">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    // WebSocket connection
+    const matchId = {{ match.id }};
+    const userId = {{ user.id }};
+    const chatMessages = document.getElementById('chat-messages');
+    const chatForm = document.getElementById('chat-form');
+    const messageInput = document.getElementById('id_text');
+    
+    // Connect to WebSocket
+    const wsScheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    const wsUrl = `${wsScheme}://${window.location.host}/ws/chat/${matchId}/`;
+    const socket = new WebSocket(wsUrl);
+    
+    socket.onopen = function() {
+        console.log('WebSocket connected');
+        scrollToBottom();
+    };
+    
+    socket.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+        appendMessage(data);
+    };
+    
+    socket.onclose = function() {
+        console.log('WebSocket disconnected');
+        // Attempt reconnect after 3 seconds
+        setTimeout(() => {
+            window.location.reload();
+        }, 3000);
+    };
+    
+    socket.onerror = function(error) {
+        console.error('WebSocket error:', error);
+    };
+    
+    function appendMessage(data) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `mb-3 ${data.is_own ? 'text-end' : ''}`;
+        
+        const time = new Date(data.timestamp).toLocaleString('en-US', {
+            month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+        
+        messageDiv.innerHTML = `
+            <div class="d-inline-block max-width-75 ${data.is_own ? 'bg-primary text-white' : 'bg-light'} rounded-3 p-2">
+                <div class="small text-muted mb-1">
+                    ${data.is_own ? 'You' : data.sender_name}
+                    <span class="ms-2">${time}</span>
+                </div>
+                <div>${data.message.replace(/\n/g, '<br>')}</div>
+            </div>
+        `;
+        
+        chatMessages.querySelector('div').appendChild(messageDiv);
+        scrollToBottom();
+    }
+    
+    function scrollToBottom() {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    chatForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const text = messageInput.value.trim();
+        if (!text) return;
+        
+        socket.send(JSON.stringify({ message: text }));
+        messageInput.value = '';
+    });
+    
+    // Focus input on load
+    messageInput.focus();
+</script>
+
+<style>
+    .max-width-75 { max-width: 75%; }
+    #chat-messages { scroll-behavior: smooth; }
+</style>
+{% endblock %}
